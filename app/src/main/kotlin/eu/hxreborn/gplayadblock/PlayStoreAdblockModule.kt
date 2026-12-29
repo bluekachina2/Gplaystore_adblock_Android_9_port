@@ -21,6 +21,7 @@ import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.ModuleLoadedParam
 import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
+import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
 @PublishedApi
@@ -106,6 +107,23 @@ class PlayStoreAdblockModule : XposedModule() {
                     DexKitResolver.hasNativeLoadFailure() -> "native-load-failed"
                     else -> "fresh-scan"
                 }
+
+            // ---- Debug output: write resolution result to a world-readable file ----
+            try {
+                val summary =
+                    when (targets) {
+                        is ResolvedTargets.Missing ->
+                            "MISSING\nsource=$source\nstatus=$status\nreason=${targets.reason}\n"
+                        is ResolvedTargets.Resolved ->
+                            "RESOLVED\nsource=$source\nstatus=$status\n"
+                    }
+                val file = File("/data/local/tmp/gplayadblock_result.txt")
+                file.writeText(summary)
+                file.setReadable(true, false)
+            } catch (_: Exception) {
+                // Ignore any failure writing the debug file
+            }
+            // ----------------------------------------------------------------------
 
             when (targets) {
                 is ResolvedTargets.Missing -> {
@@ -204,7 +222,7 @@ class PlayStoreAdblockModule : XposedModule() {
             },
             targets.pageLoader?.let { pageLoader ->
                 install(HookGroup.PAGE_LOADER, mismatches) {
-                    EmptyPageLoader.install(this, classLoader, pageLoader)
+                    EmptyPageLoader.install(this, classLoader, targets, pageLoader)
                 }
             },
         ).toSet()
