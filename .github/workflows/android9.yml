@@ -40,12 +40,12 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Build full APK
-        run: ./gradlew :app:assembleCoreRelease
+        run: ./gradlew :app:assembleFullRelease
 
       - uses: actions/upload-artifact@v4
         with:
           name: gplay-adblock-android9
-          path: app/build/outputs/apk/core/release/*.apk
+          path: app/build/outputs/apk/full/release/*.apk
 
       - name: Check for calls newer than Android 9
-        run: ./gradlew :app:lintCoreRelease
+        run: ./gradlew :app:lintFullRelease
