@@ -222,7 +222,7 @@ class PlayStoreAdblockModule : XposedModule() {
             },
             targets.pageLoader?.let { pageLoader ->
                 install(HookGroup.PAGE_LOADER, mismatches) {
-                    EmptyPageLoader.install(this, classLoader, targets, pageLoader)
+                    EmptyPageLoader.install(this, classLoader, pageLoader)
                 }
             },
         ).toSet()
