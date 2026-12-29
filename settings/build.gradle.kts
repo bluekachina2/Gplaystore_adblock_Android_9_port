@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        minSdk = 30
+        minSdk = 28
     }
 
     buildFeatures {

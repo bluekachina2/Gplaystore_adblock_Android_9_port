@@ -1,0 +1,51 @@
+name: Android 9 build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Prepare signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          store="$RUNNER_TEMP/release.jks"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$store"
+            password="$KEYSTORE_PASSWORD"
+          else
+            password=android
+            keytool -genkeypair -keystore "$store" -alias key -storepass "$password" \
+              -keypass "$password" -keyalg RSA -keysize 2048 -validity 10000 -dname CN=local
+          fi
+          {
+            echo "RELEASE_STORE_FILE=$store"
+            echo "RELEASE_STORE_PASSWORD=$password"
+            echo "RELEASE_KEY_ALIAS=key"
+            echo "RELEASE_KEY_PASSWORD=$password"
+          } >> "$GITHUB_ENV"
+
+      - name: Build full APK
+        run: ./gradlew :app:assembleFullRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gplay-adblock-android9
+          path: app/build/outputs/apk/full/release/*.apk
+
+      - name: Check for calls newer than Android 9
+        run: ./gradlew :app:lintFullRelease

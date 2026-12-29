@@ -18,7 +18,7 @@ android {
 
     defaultConfig {
         applicationId = moduleIdProvider.get()
-        minSdk = 30
+        minSdk = 28
         targetSdk = 36
         versionCode = versionCodeProvider.get()
         versionName = versionNameProvider.get()
@@ -90,7 +90,7 @@ android {
     }
 
     packaging {
-        jniLibs.useLegacyPackaging = false
+        jniLibs.useLegacyPackaging = true
         resources {
             merges += "META-INF/xposed/**"
             excludes +=

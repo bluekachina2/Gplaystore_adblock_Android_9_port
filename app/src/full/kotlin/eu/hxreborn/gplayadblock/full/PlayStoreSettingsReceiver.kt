@@ -226,15 +226,25 @@ object PlayStoreSettingsReceiver {
             fun activeSessions(): List<BlockingInstallSession> {
                 val now = System.currentTimeMillis()
                 return installer.mySessions.mapNotNull { session ->
-                    val committed = session.isCommitted
-                    if (!blocksRestart(session.isActive, session.isStaged, committed)) {
+                    // Android 9 cannot tell whether a session is committed or staged, so an active
+                    // session counts as committed and always blocks the restart.
+                    val committed =
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) session.isCommitted else true
+                    val staged =
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && session.isStaged
+                    if (!blocksRestart(session.isActive, staged, committed)) {
                         return@mapNotNull null
                     }
                     BlockingInstallSession(
                         session.sessionId,
                         committed,
                         session.appPackageName,
-                        now - session.createdMillis,
+                        // Without a creation time, never treat a session as orphaned.
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            now - session.createdMillis
+                        } else {
+                            0L
+                        },
                     )
                 }
             }
