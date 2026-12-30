@@ -347,11 +347,10 @@ object PersistentNavFilter {
         )
 
         generateSequence(mainActivityClass as Class<*>) { type -> type.superclass }
-            .flatMap { type -> type.declaredMethods.asSequence() }
-            .filter { method ->
-                method.name == "onNewIntent" &&
-                    method.parameterTypes.contentEquals(arrayOf(Intent::class.java))
-            }.distinct()
+            .mapNotNull { type ->
+                // Listing every method fails on Android 9: some signatures name newer classes.
+                runCatching { type.getDeclaredMethod("onNewIntent", Intent::class.java) }.getOrNull()
+            }
             .forEach { method ->
                 method.isAccessible = true
                 module
