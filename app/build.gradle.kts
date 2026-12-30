@@ -90,7 +90,7 @@ android {
     }
 
     packaging {
-        jniLibs.useLegacyPackaging = true
+        jniLibs.useLegacyPackaging = false
         resources {
             merges += "META-INF/xposed/**"
             excludes +=
